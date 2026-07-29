@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="FridgePay 3000 - Пополнение Steam через холодильник, хлебный маркет и финансовые решения уровня 'батон под проценты'.">
+  <meta property="og:title" content="Холодильник Pay: Steam + хлеб (Release 1.0)">
+  <meta property="og:description" content="Интерактивный маркетплейс абсурда.">
+  <meta name="theme-color" content="#171916">
+  <title>Холодильник Pay: Steam + хлеб | Release 1.0</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #171916;
+      --panel: #242922;
+      --panel-2: #30372e;
+      --line: #465040;
+      --text: #f2f0e8;
+      --muted: #b8bdad;
+      --green: #74c476;
+      --green-2: #b7e07a;
+      --yellow: #f0c25a;
+      --red: #ef7d72;
+      --blue: #78badb;
+      --bread: #d99b51;
+      --steam: #72aee6;
+      --shadow: 0 18px 45px rgba(0, 0, 0, .28);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(116, 196, 118, .18), transparent 28rem),
+        radial-gradient(circle at 85% 0%, rgba(120, 186, 219, .16), transparent 24rem),
+        linear-gradient(135deg, #141613, #1c211a 48%, #151814);
+      color: var(--text);
+      font-family: "Segoe UI", Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    button, input, textarea, select { font: inherit; }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: .72rem .95rem;
+      cursor: pointer;
+      color: #10150f;
+      background: var(--green-2);
+      font-weight: 700;
+      box-shadow: inset 0 -2px rgba(0, 0, 0, .18);
+      transition: transform .12s ease, filter .12s ease;
+    }
+    button:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    button:active { transform: translateY(1px); }
+    button.secondary { color: var(--text); background: var(--panel-2); border: 1px solid var(--line); }
+    button.warn { background: var(--yellow); }
+    button.danger { color: #1b0808; background: var(--red); }
+
+    .app {
+      width: min(1180px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 20px 0 34px;
+      position: relative;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 16px;
+      align-items: stretch;
+      margin-bottom: 16px;
+    }
+
+    .hero, .panel {
+      background: rgba(36, 41, 34, .88);
+      border: 1px solid rgba(255, 255, 255, .08);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      min-height: 255px;
+      padding: 26px;
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      gap: 20px;
+    }
+    .hero h1 { margin: 0 0 10px; font-size: clamp(2rem, 6vw, 4.9rem); line-height: .95; }
+    .hero p { max-width: 580px; margin: 0 0 18px; color: var(--muted); font-size: 1.04rem; }
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .auth-box {
+      display: grid; gap: 10px; max-width: 540px; margin-top: 14px;
+      padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .12);
+    }
+    .text-note { color: var(--muted); font-size: .92rem; overflow-wrap: anywhere; }
+
+    /* Фридж-Арт (Холодильник) */
+    .fridge-art {
+      align-self: end; justify-self: center; width: 190px; height: 235px;
+      position: relative; perspective: 800px;
+    }
+    .fridge-body {
+      position: absolute; inset: 0; border-radius: 20px 20px 14px 14px;
+      background: linear-gradient(155deg, #dce8df, #8eaaa0 58%, #617d75);
+      border: 5px solid rgba(255, 255, 255, .24);
+      box-shadow: inset 20px 0 28px rgba(255, 255, 255, .16), 0 18px 28px rgba(0, 0, 0, .32);
+    }
+    .fridge-door {
+      position: absolute; inset: 11px; transform-origin: left center; border-radius: 15px;
+      background: linear-gradient(150deg, #eef7f0, #9fbdb3 62%, #6f8a82);
+      border: 2px solid rgba(32, 58, 51, .42); transition: transform .45s ease;
+    }
+    .fridge-art.open .fridge-door { transform: rotateY(-47deg); }
+    .fridge-handle {
+      position: absolute; top: 52px; right: 16px; width: 12px; height: 86px;
+      border-radius: 99px; background: #36584f; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .18);
+    }
+    .fridge-face {
+      position: absolute; left: 50%; top: 48px; transform: translateX(-50%);
+      width: 92px; padding: 8px; border-radius: 8px; color: #06120d;
+      background: rgba(183, 224, 122, .9); text-align: center; font-weight: 800; font-size: .8rem;
+    }
+    .fridge-shelves { position: absolute; inset: 28px 24px; display: grid; gap: 12px; opacity: .85; }
+    .shelf {
+      border-bottom: 4px solid rgba(114, 174, 230, .45); color: #111;
+      display: flex; align-items: end; justify-content: center; gap: 8px; font-size: 1.6rem;
+    }
+
+    /* Сетки и элементы управления */
+    .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px; }
+    .stat {
+      min-height: 104px; padding: 14px; border-radius: 8px;
+      background: rgba(48, 55, 46, .9); border: 1px solid var(--line);
+    }
+    .stat small { display: block; color: var(--muted); margin-bottom: 7px; }
+    .stat strong { display: block; font-size: clamp(1.35rem, 3vw, 2.05rem); line-height: 1; overflow-wrap: anywhere; }
+
+    .grid { display: grid; grid-template-columns: minmax(320px, .95fr) minmax(320px, 1.05fr); gap: 16px; align-items: start; }
+    .panel { padding: 16px; }
+    .panel h2 { margin: 0 0 12px; font-size: 1.22rem; }
+    .controls { display: grid; gap: 11px; }
+    label { display: grid; gap: 6px; color: var(--muted); font-size: .92rem; }
+    input, textarea, select {
+      width: 100%; border: 1px solid var(--line); border-radius: 8px;
+      padding: .76rem .85rem; color: var(--text); background: #171d16; outline-color: var(--green);
+    }
+    textarea { min-height: 96px; resize: vertical; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .quick button { padding-inline: .3rem; }
+
+    /* Чек */
+    .receipt {
+      min-height: 190px; border-radius: 8px; padding: 14px; background: #111610;
+      border: 1px dashed #73816c; color: #dbe7d2;
+      font-family: Consolas, "Courier New", monospace; white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+
+    /* Магазин */
+    .shop { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .item {
+      display: grid; gap: 10px; min-height: 170px; padding: 12px;
+      border-radius: 8px; background: rgba(48, 55, 46, .86); border: 1px solid var(--line);
+    }
+    .item .icon { font-size: 2.25rem; }
+    .item strong { display: block; line-height: 1.1; }
+    .item small { color: var(--muted); }
+    .item button { align-self: end; }
+
+    /* Механики */
+    .mechanics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+    .meter { height: 18px; overflow: hidden; border-radius: 999px; background: #111610; border: 1px solid var(--line); }
+    .meter span { display: block; height: 100%; width: 50%; background: linear-gradient(90deg, var(--green), var(--yellow), var(--red)); transition: width .25s ease; }
+
+    /* Игра */
+    .mini-game {
+      position: relative; height: 210px; overflow: hidden; border-radius: 8px;
+      background: linear-gradient(rgba(255, 255, 255, .04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .04) 1px, transparent 1px), #121710;
+      background-size: 28px 28px; border: 1px solid var(--line);
+    }
+    .falling { position: absolute; left: 50%; top: 0; transform: translate(-50%, -10px); font-size: 2rem; user-select: none; transition: left .08s linear; }
+    .basket {
+      position: absolute; left: 50%; bottom: 9px; transform: translateX(-50%); width: 88px; height: 28px;
+      border-radius: 0 0 24px 24px; background: var(--bread); border: 3px solid #8d5a2b;
+    }
+
+    /* Тосты и логи */
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; min-height: 39px; }
+    .badge { padding: .45rem .6rem; border-radius: 999px; background: rgba(116, 196, 118, .15); border: 1px solid rgba(116, 196, 118, .45); color: #d9f2d8; font-size: .9rem; }
+    .toast-zone { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 10; width: min(360px, calc(100% - 32px)); pointer-events: none; }
+    .toast { padding: 12px 14px; border-radius: 8px; background: #eff7e7; color: #14210f; border-left: 6px solid var(--green); box-shadow: var(--shadow); animation: pop .22s ease; }
+    .toast.bad { border-left-color: var(--red); }
+    .log { max-height: 240px; overflow: auto; display: grid; gap: 8px; padding-right: 5px; }
+    .log p { margin: 0; padding: 10px; border-radius: 8px; background: rgba(255, 255, 255, .05); color: var(--muted); }
+    .slot { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 10px; border-radius: 8px; background: rgba(255, 255, 255, .05); }
+    .slot span { min-width: 0; overflow-wrap: anywhere; }
+    .slot b { color: var(--yellow); }
+
+    /* Эффект Хлебопада */
+    @keyframes breadFall {
+      0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+    }
+    .bread-flake {
+      position: fixed; top: -10%; z-index: 9999; pointer-events: none; font-size: 2.5rem;
+      animation: breadFall 2.5s linear forwards;
+    }
+
+    /* Футер релиза */
+    .github-footer {
+      text-align: center; margin-top: 40px; padding-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1); color: var(--muted); font-size: 0.9rem;
+    }
+    .github-footer a { color: var(--green-2); text-decoration: none; }
+    .github-footer a:hover { text-decoration: underline; }
+
+    @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+
+    @media (max-width: 920px) {
+      header, .grid, .auth-grid, .mechanics { grid-template-columns: 1fr; }
+      .hero { grid-template-columns: 1fr; }
+      .fridge-art { height: 210px; }
+    }
+    @media (max-width: 640px) {
+      .app { width: min(100% - 18px, 1180px); padding-top: 9px; }
+      .hero, .panel { padding: 12px; }
+      .stats, .shop, .quick { grid-template-columns: 1fr; }
+      .hero-actions button, .row button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <section class="hero">
+        <div>
+          <h1>FridgePay 3000</h1>
+          <p>Пополнение Steam через холодильник, хлебный маркет и финансовые решения уровня “батон под проценты”.</p>
+          <div class="hero-actions">
+            <button id="openFridge">Открыть холодильник</button>
+            <button id="panicButton" class="danger">Кнопка паники</button>
+            <button id="breadRain" class="warn">Вызвать хлебопад</button>
+          </div>
+          <div class="auth-box">
+            <label>Ник для входа <input id="authNick" type="text" maxlength="32" placeholder="Придумай ник"></label>
+            <label>Пароль <input id="authPassword" type="password" maxlength="40" placeholder="Придумай пароль"></label>
+            <div class="row">
+              <button id="authButton" class="warn">Войти или создать</button>
+              <button id="logoutButton" class="secondary">Выйти</button>
+            </div>
+            <div id="authStatus" class="text-note">Гость у холодильника</div>
+          </div>
+        </div>
+        <div id="fridgeArt" class="fridge-art" aria-label="Интерактивный холодильник">
+          <div class="fridge-body"></div>
+          <div class="fridge-shelves" aria-hidden="true">
+            <div class="shelf">🥛 🧊</div>
+            <div class="shelf">🍞 🥟</div>
+            <div class="shelf">🎮 🧀</div>
+          </div>
+          <div class="fridge-door">
+            <div class="fridge-handle"></div>
+            <div class="fridge-face" id="fridgeFace">STEAM<br>+2°C</div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel stats" aria-label="Показатели">
+        <div class="stat"><small>Баланс Steam</small><strong><span id="steamBalance">0</span> ₽</strong></div>
+        <div class="stat"><small>Хлебный склад</small><strong><span id="breadCount">0</span> шт.</strong></div>
+        <div class="stat"><small>Баланс PlayStation</small><strong><span id="psBalance">0</span> ₽</strong></div>
+        <div class="stat"><small>Баланс Epic Games</small><strong><span id="epicBalance">0</span> ₽</strong></div>
+        <div class="stat"><small>Баланс Play Store</small><strong><span id="playStoreBalance">0</span> ₽</strong></div>
+        <div class="stat"><small>Цифровые покупки</small><strong><span id="purchaseCount">0</span> шт.</strong></div>
+        <div class="stat"><small>Температура комиссии</small><strong><span id="temp">2</span>°C</strong></div>
+        <div class="stat"><small>Рейтинг абсурда</small><strong><span id="absurd">12</span>%</strong></div>
+      </aside>
+    </header>
+
+    <div class="grid">
+      <section class="panel">
+        <h2>Пополнить Steam через холодильник</h2>
+        <div class="controls">
+          <label>Ник в Steam <input id="steamNick" type="text" maxlength="32" placeholder="Например: xX_BatonSlayer_Xx"></label>
+          <label>Сумма <input id="amount" type="number" min="1" max="50000" step="1" value="500"></label>
+          <label>Валюта пополнения
+            <select id="currency">
+              <option value="RUB">RUB - рубли</option>
+              <option value="UAH">UAH - гривны</option>
+              <option value="USD">USD - доллары</option>
+              <option value="EUR">EUR - евро</option>
+              <option value="KZT">KZT - тенге</option>
+              <option value="PLN">PLN - злотые</option>
+              <option value="TRY">TRY - лиры</option>
+              <option value="BYN">BYN - бел. рубли</option>
+            </select>
+          </label>
+          <div class="quick" aria-label="Быстрые суммы">
+            <button class="secondary quickAmount" data-amount="100">100</button>
+            <button class="secondary quickAmount" data-amount="500">500</button>
+            <button class="secondary quickAmount" data-amount="1337">1337</button>
+            <button class="secondary quickAmount" data-amount="4040">4040</button>
+          </div>
+          <label>Способ оплаты
+            <select id="method">
+              <option value="milk">Молочная карта</option>
+              <option value="pickle">Огуречный QR</option>
+              <option value="magnet">Магнитик “я был в Анапе”</option>
+              <option value="bread-credit">Батон в рассрочку</option>
+            </select>
+          </label>
+          <label>Промокод <input id="promo" type="text" placeholder="Попробуй ХЛЕБ, ГАБЕН, ПЕЛЬМЕНЬ"></label>
+          <div class="row">
+            <button id="payButton">Заморозить деньги</button>
+            <button id="calcButton" class="secondary">Посчитать чек</button>
+            <button id="randomPromo" class="secondary">Случайный промокод</button>
+          </div>
+          <div id="receipt" class="receipt" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Хлебный отдел</h2>
+        <div class="shop" id="shop">
+          <article class="item"><div class="icon">🍞</div><div><strong>Хлеб обычный</strong><small>Классика. Иногда смотрит осуждающе.</small></div><button data-buy="bread" data-price="49">Купить за 49 ₽</button></article>
+          <article class="item"><div class="icon">🥖</div><div><strong>Багет киберспортивный</strong><small>+7 к скорости клика по распродажам.</small></div><button data-buy="baguette" data-price="89">Купить за 89 ₽</button></article>
+          <article class="item"><div class="icon">🥨</div><div><strong>Крендель VPN</strong><small>Обходит очередь к кассе, но не здравый смысл.</small></div><button data-buy="pretzel" data-price="119">Купить за 119 ₽</button></article>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Цифровая лавка у морозилки</h2>
+        <div class="shop">
+          <article class="item"><div class="icon">🚜</div><div><strong>Картофельный симулятор 2026</strong><small>Босс - налог на пюре.</small></div><button data-buy="potato-sim" data-type="game" data-price="349">Купить за 349 ₽</button></article>
+          <article class="item"><div class="icon">🧊</div><div><strong>Half-Life 3: Морозилка Edition</strong><small>Холодильник верит.</small></div><button data-buy="freezer-life" data-type="game" data-price="1337">Купить за 1337 ₽</button></article>
+          <article class="item"><div class="icon">🍳</div><div><strong>Counter-Baton 2</strong><small>Флешка - булочка с чесноком.</small></div><button data-buy="counter-baton" data-type="game" data-price="799">Купить за 799 ₽</button></article>
+          <article class="item"><div class="icon">🪟</div><div><strong>Windows-ключ “Холодная лицензия”</strong><small>Из морозного воздуха.</small></div><button data-buy="windows-key" data-type="windows" data-price="499">Купить за 499 ₽</button></article>
+          <article class="item"><div class="icon">🎮</div><div><strong>PlayStation 500</strong><small>Через полку с сыром.</small></div><button data-buy="ps-500" data-type="playstation" data-value="500" data-price="550">Купить за 550 ₽</button></article>
+          <article class="item"><div class="icon">💿</div><div><strong>PlayStation 1500</strong><small>Пакет для споров о геймпаде.</small></div><button data-buy="ps-1500" data-type="playstation" data-value="1500" data-price="1590">Купить за 1590 ₽</button></article>
+          <article class="item"><div class="icon">🕹️</div><div><strong>Epic Games 1000</strong><small>Запах бесплатной раздачи.</small></div><button data-buy="epic-1000" data-type="epic" data-value="1000" data-price="1049">Купить за 1049 ₽</button></article>
+          <article class="item"><div class="icon">📱</div><div><strong>Play Store 700</strong><small>Для калькуляторов сыра.</small></div><button data-buy="playstore-700" data-type="playstore" data-value="700" data-price="749">Купить за 749 ₽</button></article>
+          <article class="item"><div class="icon">🤖</div><div><strong>ChatGPT Plus (1 мес)</strong><small>Разговоры про хлеб.</small></div><button data-buy="chatgpt-plus" data-type="subscription" data-service="ChatGPT Plus" data-price="1990">Купить за 1990 ₽</button></article>
+          <article class="item"><div class="icon">🎬</div><div><strong>Netflix “Батон 4K”</strong><small>“Очень странные пельмени”.</small></div><button data-buy="netflix" data-type="subscription" data-service="Netflix Батон 4K" data-price="899">Купить за 899 ₽</button></article>
+          <article class="item"><div class="icon">🎵</div><div><strong>Музыка “Холодный плейлист”</strong><small>Разморозка настроения.</small></div><button data-buy="music" data-type="subscription" data-service="Холодный плейлист" data-price="299">Купить за 299 ₽</button></article>
+          <article class="item"><div class="icon">📦</div><div><strong>Пакет “и так далее”</strong><small>Случайная подписка.</small></div><button data-buy="etc-pack" data-type="subscription" data-service="И так далее Premium" data-price="399">Купить за 399 ₽</button></article>
+        </div>
+      </section>
+    </div>
+
+    <section class="mechanics">
+      <div class="panel">
+        <h2>Панель холодильника</h2>
+        <div class="controls">
+          <label>Температура: <span><span id="tempLabel">2</span>°C</span><input id="tempRange" type="range" min="-20" max="12" value="2"></label>
+          <div class="meter" aria-label="Уровень абсурда"><span id="absurdMeter"></span></div>
+          <div class="row">
+            <button id="shakeButton" class="secondary">Потрясти холодильник</button>
+            <button id="auditButton" class="secondary">Проверка Роспельменя</button>
+          </div>
+          <div class="badges" id="badges" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Поймай пельмень, получи бонус</h2>
+        <div class="mini-game" id="miniGame" aria-label="Мини-игра: ловля пельменя">
+          <div class="falling" id="falling">🥟</div>
+          <div class="basket" id="basket"></div>
+        </div>
+        <div class="row" style="margin-top: 12px;">
+          <button id="leftButton" class="secondary">Влево</button>
+          <button id="rightButton" class="secondary">Вправо</button>
+          <button id="startGame">Старт</button>
+          <span>Очки: <b id="score">0</b></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Слоты холодильника</h2>
+        <div class="controls">
+          <div class="slot"><span>Полка “инвестиционная сметана”</span><b id="sourCream">0%</b></div>
+          <div class="slot"><span>Морозилка “ожидание скидок”</span><b id="saleChance">15%</b></div>
+          <div class="slot"><span>Дверца “магнитики лояльности”</span><b id="magnets">0</b></div>
+          <button id="slotButton" class="warn">Крутить холодильные слоты</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Поддержка холодильника</h2>
+        <div class="controls">
+          <label>Тема
+            <select id="supportTopic">
+              <option value="Пополнение">Пополнение не дошло</option>
+              <option value="Хлеб">Хлеб пришел без корочки</option>
+              <option value="Ключ">Ключ активации замерз</option>
+              <option value="Подписка">Подписка ушла в морозилку</option>
+              <option value="Другое">Другое странное</option>
+            </select>
+          </label>
+          <label>Сообщение <textarea id="supportText" maxlength="500" placeholder="Напиши, что случилось."></textarea></label>
+          <button id="sendSupport">Отправить в поддержку</button>
+          <div class="log" id="supportList" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Отзывы покупателей</h2>
+        <div class="text-note">Лента показывает сохраненные отзывы.</div>
+        <div class="controls">
+          <label>Оценка
+            <select id="reviewRating">
+              <option value="5">5 звезд - батон доволен</option>
+              <option value="4">4 звезды - почти не замерзло</option>
+              <option value="3">3 звезды - хлеб спорный</option>
+              <option value="2">2 звезды - пельмень грустит</option>
+              <option value="1">1 звезда - холодильник в отпуск</option>
+            </select>
+          </label>
+          <label>Твой отзыв <textarea id="reviewText" maxlength="500" placeholder="Напиши отзыв."></textarea></label>
+          <button id="sendReview" class="warn">Опубликовать отзыв</button>
+          <div class="log" id="reviewList" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Журнал приколов</h2>
+        <div class="log" id="log" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <footer class="github-footer">
+      Создано с 🍞 для GitHub | Release v1.0.0 | <a href="#">Исходный код</a>
+    </footer>
+  </main>
+
+  <div class="toast-zone" id="toastZone" aria-live="polite"></div>
+
+  <script>
+    // Инициализация стейта
+    const state = {
+      steam: 0, bread: 0, ps: 0, epic: 0, playStore: 0,
+      purchases: [], supportTickets: [], reviews: [],
+      currentUser: null, temp: 2, absurd: 12, magnets: 0,
+      sourCream: 0, saleChance: 15, score: 0, basketX: 50,
+      fallingX: 50, fallingY: 0, achievements: []
+    };
+    
+    // Временные переменные (не сохраняем)
+    let gameTimer = null;
+
+    const STORAGE_KEY_STATE = "fridgepay_state_v1";
+
+    function saveState() {
+      const stateToSave = { ...state };
+      localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(stateToSave));
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_STATE);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          Object.assign(state, parsed);
+        }
+      } catch(e) { console.error("Ошибка загрузки стейта", e); }
+    }
+
+    const jokes = [
+      "Холодильник спросил CVV, но принял срок годности молока.",
+      "Габен одобрил транзакцию, но попросил подождать зимнюю распродажу.",
+      "Бухгалтерия батона ушла на обед.",
+      "Пельмень подписал пользовательское соглашение вместо вас.",
+      "Огуречный QR немного соленый, зато сканируется с хрустом.",
+      "Магнитик на дверце начислил кэшбек воспоминаниями."
+    ];
+    const promos = {
+      "ХЛЕБ": { discount: 0.10, joke: "Промокод ХЛЕБ: комиссия намазана маслом." },
+      "ГАБЕН": { discount: 0.15, joke: "Промокод ГАБЕН: скидка появляется только во время распродажи." },
+      "ПЕЛЬМЕНЬ": { discount: 0.07, joke: "Промокод ПЕЛЬМЕНЬ: бонус заморожен, но честный." },
+      "404": { discount: 0.04, joke: "Промокод 404: комиссия не найдена, но потом нашлась." }
+    };
+    const currencies = {
+      RUB: { symbol: "₽", rate: 1, min: 10, max: 50000, quick: [100, 500, 1337, 4040] },
+      UAH: { symbol: "₴", rate: 2.15, min: 10, max: 25000, quick: [50, 200, 500, 1000] },
+      USD: { symbol: "$", rate: 92, min: 1, max: 500, quick: [5, 10, 25, 50] },
+      EUR: { symbol: "€", rate: 101, min: 1, max: 500, quick: [5, 10, 20, 50] },
+      KZT: { symbol: "₸", rate: 0.18, min: 100, max: 300000, quick: [1000, 2500, 5000, 10000] },
+      PLN: { symbol: "zł", rate: 24, min: 5, max: 2500, quick: [10, 25, 50, 100] },
+      TRY: { symbol: "₺", rate: 2.8, min: 10, max: 20000, quick: [50, 100, 250, 500] },
+      BYN: { symbol: "Br", rate: 28, min: 1, max: 2000, quick: [10, 25, 50, 100] }
+    };
+
+    const el = {
+      steamBalance: document.getElementById("steamBalance"),
+      breadCount: document.getElementById("breadCount"),
+      psBalance: document.getElementById("psBalance"),
+      epicBalance: document.getElementById("epicBalance"),
+      playStoreBalance: document.getElementById("playStoreBalance"),
+      purchaseCount: document.getElementById("purchaseCount"),
+      temp: document.getElementById("temp"),
+      tempLabel: document.getElementById("tempLabel"),
+      absurd: document.getElementById("absurd"),
+      absurdMeter: document.getElementById("absurdMeter"),
+      fridgeArt: document.getElementById("fridgeArt"),
+      fridgeFace: document.getElementById("fridgeFace"),
+      steamNick: document.getElementById("steamNick"),
+      amount: document.getElementById("amount"),
+      currency: document.getElementById("currency"),
+      method: document.getElementById("method"),
+      promo: document.getElementById("promo"),
+      receipt: document.getElementById("receipt"),
+      tempRange: document.getElementById("tempRange"),
+      badges: document.getElementById("badges"),
+      log: document.getElementById("log"),
+      toastZone: document.getElementById("toastZone"),
+      sourCream: document.getElementById("sourCream"),
+      saleChance: document.getElementById("saleChance"),
+      magnets: document.getElementById("magnets"),
+      basket: document.getElementById("basket"),
+      falling: document.getElementById("falling"),
+      score: document.getElementById("score"),
+      supportTopic: document.getElementById("supportTopic"),
+      supportText: document.getElementById("supportText"),
+      supportList: document.getElementById("supportList"),
+      reviewRating: document.getElementById("reviewRating"),
+      reviewText: document.getElementById("reviewText"),
+      reviewList: document.getElementById("reviewList"),
+      authNick: document.getElementById("authNick"),
+      authPassword: document.getElementById("authPassword"),
+      authButton: document.getElementById("authButton"),
+      logoutButton: document.getElementById("logoutButton"),
+      authStatus: document.getElementById("authStatus")
+    };
+
+    const starterReviews = [
+      { rating: 5, nick: "БатонныйИнспектор", text: "Пополнил Steam через морозилку, хлеб пришел теплый." },
+      { rating: 4, nick: "FreezerEnjoyer", text: "Купил Windows-ключ, он был холодный, но активировался." },
+      { rating: 5, nick: "UAH_Пельмень", text: "Пополнял в гривнах, курс смешной, зато чек красивый." }
+    ];
+
+    function rub(value) { return Math.round(value).toLocaleString("ru-RU"); }
+    function money(value, currency) {
+      const cfg = currencies[currency] || currencies.RUB;
+      const digits = (currency === "USD" || currency === "EUR") ? 2 : 0;
+      return Number(value).toLocaleString("ru-RU", { minimumFractionDigits: digits, maximumFractionDigits: digits }) + " " + cfg.symbol;
+    }
+    function rate(value) {
+      return Number(value).toLocaleString("ru-RU", { minimumFractionDigits: value < 1 ? 2 : 0, maximumFractionDigits: value < 1 ? 2 : 2 });
+    }
+    function cleanNick() { return el.steamNick.value.trim().replace(/\s+/g, " "); }
+    
+    function readJson(key, fallback) {
+      try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+      catch (error) { return fallback; }
+    }
+    function writeJson(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
+    function getAccounts() { return readJson("fridgepayAccounts", {}); }
+    function starsFor(rating) { return "★★★★★".slice(0, rating) + "☆☆☆☆☆".slice(0, 5 - rating); }
+
+    function renderReviews() {
+      el.reviewList.innerHTML = "";
+      const allReviews = [...starterReviews, ...state.reviews];
+      allReviews.slice().reverse().forEach((review) => {
+        prependMessage(el.reviewList, starsFor(review.rating) + " " + review.nick + ": " + review.text, 20);
+      });
+    }
+
+    function updateAuthStatus() {
+      if (state.currentUser) {
+        el.authStatus.textContent = "Вошел как " + state.currentUser;
+        el.steamNick.value = state.currentUser;
+      } else {
+        el.authStatus.textContent = "Гость у холодильника";
+      }
+      renderReceipt(true);
+    }
+
+    function loginOrCreate() {
+      const nick = el.authNick.value.trim().replace(/\s+/g, " ");
+      const password = el.authPassword.value;
+      if (nick.length < 3) { toast("Ник должен быть хотя бы 3 символа.", true); el.authNick.focus(); return; }
+      if (password.length < 4) { toast("Пароль должен быть хотя бы 4 символа.", true); el.authPassword.focus(); return; }
+
+      const accounts = getAccounts();
+      if (accounts[nick] && accounts[nick].password !== password) {
+        toast("Пароль не подошел. Холодильник не пускает к полке.", true);
+        return;
+      }
+
+      if (!accounts[nick]) {
+        accounts[nick] = { password, createdAt: new Date().toISOString() };
+        writeJson("fridgepayAccounts", accounts);
+        toast("Аккаунт создан и сохранен в браузере.");
+      } else {
+        toast("Вход выполнен. Холодильник узнал походку.");
+      }
+
+      state.currentUser = nick;
+      el.authPassword.value = "";
+      updateAuthStatus();
+      update();
+    }
+
+    function logout() {
+      if (!state.currentUser) return;
+      toast("Выход выполнен.");
+      state.currentUser = null;
+      updateAuthStatus();
+      update();
+    }
+
+    function makeKey(prefix = "FRDG") {
+      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const groups = [prefix];
+      for (let group = 0; group < 4; group += 1) {
+        let part = "";
+        for (let i = 0; i < 5; i += 1) { part += alphabet[Math.floor(Math.random() * alphabet.length)]; }
+        groups.push(part);
+      }
+      return groups.join("-");
+    }
+
+    function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+
+    function toast(text, bad = false) {
+      const box = document.createElement("div");
+      box.className = "toast" + (bad ? " bad" : "");
+      box.textContent = text;
+      el.toastZone.appendChild(box);
+      setTimeout(() => box.remove(), 3800);
+    }
+
+    function log(text) {
+      const p = document.createElement("p"); p.textContent = text;
+      el.log.prepend(p);
+      while (el.log.children.length > 8) el.log.lastChild.remove();
+    }
+
+    function prependMessage(list, text, limit = 6) {
+      const p = document.createElement("p"); p.textContent = text;
+      list.prepend(p);
+      while (list.children.length > limit) list.lastChild.remove();
+    }
+
+    function unlock(name) {
+      if (state.achievements.includes(name)) return;
+      state.achievements.push(name);
+      toast("Достижение: " + name);
+      renderBadges();
+    }
+
+    function renderBadges() {
+      el.badges.innerHTML = "";
+      state.achievements.forEach(name => {
+        const badge = document.createElement("span");
+        badge.className = "badge"; badge.textContent = name;
+        el.badges.appendChild(badge);
+      });
+    }
+
+    function methodFee(method) {
+      const base = { milk: 0.03, pickle: 0.05, magnet: -0.02, "bread-credit": 0.11 }[method] || 0.04;
+      const tempEffect = state.temp < -5 ? -0.015 : state.temp > 6 ? 0.04 : 0;
+      return Math.max(-0.05, base + tempEffect - state.sourCream / 1000);
+    }
+
+    function promoDiscount() { return promos[el.promo.value.trim().toUpperCase()] || null; }
+
+    function calculate() {
+      const currency = el.currency.value;
+      const currencyCfg = currencies[currency] || currencies.RUB;
+      const amount = clamp(Number(el.amount.value) || 0, currencyCfg.min, currencyCfg.max);
+      el.amount.value = amount;
+      const rubAmount = amount * currencyCfg.rate;
+      const feeRate = methodFee(el.method.value);
+      const promo = promoDiscount();
+      const discount = promo ? promo.discount : 0;
+      const saleLuck = Math.random() * 100 < state.saleChance ? 0.08 : 0;
+      const commission = rubAmount * feeRate;
+      const discountSum = rubAmount * (discount + saleLuck);
+      const totalRub = Math.max(1, rubAmount + commission - discountSum);
+      const totalOriginal = totalRub / currencyCfg.rate;
+      const bonusBread = rubAmount >= 1337 ? 1 : 0;
+
+      return { nick: cleanNick(), amount, currency, currencyCfg, rubAmount, feeRate, promo, saleLuck, commission, discountSum, totalRub, totalOriginal, bonusBread };
+    }
+
+    function renderReceipt(preview = true) {
+      const c = calculate();
+      const promoLine = c.promo ? c.promo.joke : "Промокод: холодильник делает вид, что не слышал.";
+      const saleLine = c.saleLuck ? "Скидка распродажи из морозилки: -8%" : "Скидка распродажи: ждет, пока вы отвернетесь.";
+      el.receipt.textContent =
+        "FRIDGEPAY 3000 / ЧЕК НЕ ЕСТЬ
+--------------------------------
+" +
+        "Ник Steam:          " + (c.nick || "не указан") + "
+Пополнение:         " + money(c.amount, c.currency) + "
+" +
+        "Курс холодильника:  1 " + c.currency + " = " + rate(c.currencyCfg.rate) + " ₽
+Зачислится:         " + rub(c.rubAmount) + " ₽
+" +
+        "Комиссия холода:    " + rub(c.commission) + " ₽ (" + Math.round(c.feeRate * 100) + "%)
+Скидки и странности:" + rub(-c.discountSum) + " ₽
+" +
+        "К оплате:           " + rub(c.totalRub) + " ₽ / " + money(c.totalOriginal, c.currency) + "
+Бонус хлеба:        " + c.bonusBread + " шт.
+" +
+        "--------------------------------
+" + promoLine + "
+" + saleLine + "
+" +
+        (preview ? "Статус: это пока расчет." : "Статус: деньги охлаждены.");
+      return c;
+    }
+
+    function update() {
+      el.steamBalance.textContent = rub(state.steam); el.breadCount.textContent = state.bread;
+      el.psBalance.textContent = rub(state.ps); el.epicBalance.textContent = rub(state.epic);
+      el.playStoreBalance.textContent = rub(state.playStore); el.purchaseCount.textContent = state.purchases.length;
+      el.temp.textContent = state.temp; el.tempLabel.textContent = state.temp; el.tempRange.value = state.temp;
+      el.absurd.textContent = state.absurd; el.absurdMeter.style.width = clamp(state.absurd, 3, 100) + "%";
+      el.fridgeFace.innerHTML = "STEAM<br>" + state.temp + "°C"; el.sourCream.textContent = state.sourCream + "%";
+      el.saleChance.textContent = state.saleChance + "%"; el.magnets.textContent = state.magnets;
+      el.score.textContent = state.score; el.basket.style.left = state.basketX + "%";
+      el.falling.style.left = state.fallingX + "%"; el.falling.style.top = state.fallingY + "px";
+
+      if (state.steam >= 1000) unlock("Картофельный инвестор");
+      if (state.bread >= 5) unlock("Хлебный магнат");
+      if (state.ps >= 1500) unlock("Синий геймпад холодильника");
+      if (state.epic >= 1000) unlock("Раздатчик четвергов");
+      if (state.playStore >= 700) unlock("Мобильный батон");
+      if (state.purchases.length >= 3) unlock("Библиотекарь морозилки");
+      if (state.supportTickets.length >= 1) unlock("Диалог с морозом");
+      if (state.reviews.length >= 1) unlock("Критик хлебного отдела");
+      if (state.temp <= -15) unlock("Крио-кошелек");
+      if (state.absurd >= 90) unlock("Финансовый сюрреализм");
+      if (state.score >= 5) unlock("Ловец пельменей");
+      
+      saveState(); // Сохраняем состояние при любом обновлении
+    }
+
+    function updateCurrencyControls() {
+      const currency = el.currency.value; const cfg = currencies[currency] || currencies.RUB;
+      el.amount.min = cfg.min; el.amount.max = cfg.max;
+      document.querySelectorAll(".quickAmount").forEach((btn, idx) => {
+        btn.dataset.amount = cfg.quick[idx]; btn.textContent = money(cfg.quick[idx], currency);
+      });
+      renderReceipt(true);
+    }
+
+    function pay() {
+      const c = renderReceipt(false);
+      if (!c.nick) { toast("Укажи ник в Steam!", true); el.steamNick.focus(); return; }
+      state.steam += c.rubAmount; state.bread += c.bonusBread;
+      state.absurd = clamp(state.absurd + 7 + Math.round(c.totalRub / 1200), 0, 100);
+      el.fridgeArt.classList.add("open"); setTimeout(() => el.fridgeArt.classList.remove("open"), 900);
+      toast("Аккаунт пополнен на " + money(c.amount, c.currency) + "."); log("Пополнение: +" + rub(c.rubAmount) + " ₽.");
+      update();
+    }
+
+    function buyItem(btn) {
+      const price = Number(btn.dataset.price); const type = btn.dataset.type || "bread";
+      const title = btn.closest(".item").querySelector("strong").textContent;
+      if (state.steam < price) { toast("Не хватает баланса Steam.", true); return; }
+      if (type !== "bread" && !cleanNick()) { toast("Для покупок нужен ник.", true); el.steamNick.focus(); return; }
+      state.steam -= price;
+
+      if (type === "bread") { state.bread += btn.dataset.buy === "bread" ? 1 : 2; toast("Хлеб куплен!"); }
+      else if (type === "game" || type === "windows") { state.purchases.push(title); toast(title + " куплен. Ключ: " + makeKey()); }
+      else if (type === "playstation") { state.ps += Number(btn.dataset.value); state.purchases.push(title); toast("PS пополнен."); }
+      else if (type === "epic") { state.epic += Number(btn.dataset.value); state.purchases.push(title); toast("Epic пополнен."); }
+      else if (type === "playstore") { state.playStore += Number(btn.dataset.value); state.purchases.push(title); toast("PlayStore пополнен."); }
+      else if (type === "subscription") { state.purchases.push(title); toast("Подписка активирована!"); }
+
+      state.absurd = clamp(state.absurd + (type === "bread" ? 4 : 8), 0, 100);
+      update();
+    }
+
+    function sendSupport() {
+      const text = el.supportText.value.trim();
+      if (text.length < 5) { toast("Напиши подробнее.", true); return; }
+      const tId = "FR-" + Math.floor(1000 + Math.random() * 9000);
+      state.supportTickets.push({ tId, text });
+      prependMessage(el.supportList, "Тикет " + tId + ": " + text + " | Ответ: скоро.");
+      el.supportText.value = ""; state.absurd = clamp(state.absurd + 5, 0, 100); toast("Отправлено."); update();
+    }
+
+    function sendReview() {
+      const text = el.reviewText.value.trim(); const rating = Number(el.reviewRating.value);
+      if (!state.currentUser) { toast("Войди для отзыва.", true); el.authNick.focus(); return; }
+      if (text.length < 5) { toast("Мало букв.", true); return; }
+      state.reviews.push({ rating, text, nick: state.currentUser, date: new Date().toISOString() });
+      renderReviews(); el.reviewText.value = ""; state.absurd = clamp(state.absurd + rating, 0, 100);
+      toast("Опубликовано."); update();
+    }
+
+    // Анимация Хлебопада
+    function spawnBreadRain() {
+      for (let i = 0; i < 20; i++) {
+        setTimeout(() => {
+          const b = document.createElement("div");
+          b.className = "bread-flake"; b.textContent = "🍞";
+          b.style.left = (Math.random() * 95) + "vw";
+          b.style.animationDuration = (Math.random() * 2 + 1.5) + "s";
+          document.body.appendChild(b);
+          setTimeout(() => b.remove(), 4000);
+        }, Math.random() * 800);
+      }
+    }
+
+    function randomEvent() {
+      const evt = jokes[Math.floor(Math.random() * jokes.length)];
+      state.absurd = clamp(state.absurd + 4, 0, 100); toast(evt); log(evt); update();
+    }
+
+    function moveBasket(delta) { state.basketX = clamp(state.basketX + delta, 8, 92); update(); }
+
+    function startGame() {
+      if (gameTimer) return;
+      state.fallingY = 0; state.fallingX = Math.floor(Math.random() * 80) + 10;
+      gameTimer = setInterval(() => {
+        state.fallingY += 8;
+        if (state.fallingY > 165) {
+          if (Math.abs(state.fallingX - state.basketX) < 12) {
+            state.score += 1; state.steam += 25; state.bread += 1; toast("+25 ₽ и хлеб!");
+          } else { state.absurd = clamp(state.absurd + 3, 0, 100); }
+          state.fallingY = 0; state.fallingX = Math.floor(Math.random() * 80) + 10;
+        }
+        update();
+      }, 80);
+      setTimeout(() => { clearInterval(gameTimer); gameTimer = null; log("Игра окончена."); }, 12000);
+    }
+
+    // Привязки событий
+    document.getElementById("openFridge").addEventListener("click", () => { el.fridgeArt.classList.toggle("open"); randomEvent(); });
+    document.getElementById("panicButton").addEventListener("click", () => { state.absurd = 100; state.temp = -20; toast("Паника включена!"); update(); });
+    document.getElementById("breadRain").addEventListener("click", () => {
+      state.bread += 3; state.absurd = clamp(state.absurd + 10, 0, 100);
+      spawnBreadRain(); toast("Хлебопад: +3 хлеба."); update();
+    });
+    
+    document.getElementById("payButton").addEventListener("click", pay);
+    document.getElementById("calcButton").addEventListener("click", () => renderReceipt(true));
+    document.getElementById("randomPromo").addEventListener("click", () => { el.promo.value = Object.keys(promos)[Math.floor(Math.random() * 4)]; renderReceipt(true); });
+    
+    el.steamNick.addEventListener("input", () => renderReceipt(true)); el.amount.addEventListener("input", () => renderReceipt(true));
+    el.currency.addEventListener("change", updateCurrencyControls);
+    document.querySelectorAll(".quickAmount").forEach(btn => btn.addEventListener("click", () => { el.amount.value = btn.dataset.amount; renderReceipt(true); }));
+    document.querySelectorAll("[data-buy]").forEach(btn => btn.addEventListener("click", () => buyItem(btn)));
+    
+    document.getElementById("sendSupport").addEventListener("click", sendSupport);
+    document.getElementById("sendReview").addEventListener("click", sendReview);
+    el.authButton.addEventListener("click", loginOrCreate); el.logoutButton.addEventListener("click", logout);
+    
+    el.tempRange.addEventListener("input", () => {
+      state.temp = Number(el.tempRange.value);
+      state.absurd = clamp(12 + Math.abs(state.temp - 2) * 3 + state.magnets * 5, 0, 100);
+      renderReceipt(true); update();
+    });
+    
+    document.getElementById("shakeButton").addEventListener("click", () => {
+      const p = Math.random();
+      if (p > .65) { state.steam += 75; toast("Найдено 75 ₽!"); }
+      else if (p > .35) { state.bread += 1; toast("Найден хлеб!"); }
+      else { state.absurd = clamp(state.absurd + 12, 0, 100); toast("Холодильник обиделся.", true); }
+      update();
+    });
+    
+    document.getElementById("auditButton").addEventListener("click", () => {
+      const fine = Math.min(state.steam, Math.floor(Math.random() * 80));
+      state.steam -= fine; state.saleChance = clamp(state.saleChance + 5, 0, 80);
+      toast("Штраф Роспельменя: " + fine + " ₽"); update();
+    });
+    
+    document.getElementById("slotButton").addEventListener("click", () => {
+      state.magnets += Math.floor(Math.random() * 3) + 1;
+      state.sourCream = clamp(state.sourCream + Math.floor(Math.random() * 8), 0, 35);
+      state.saleChance = clamp(state.saleChance + Math.floor(Math.random() * 9), 0, 80);
+      state.absurd = clamp(state.absurd + 6, 0, 100); toast("Слоты прокрутились."); update();
+    });
+    
+    document.getElementById("leftButton").addEventListener("click", () => moveBasket(-10));
+    document.getElementById("rightButton").addEventListener("click", () => moveBasket(10));
+    document.getElementById("startGame").addEventListener("click", startGame);
+    document.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") moveBasket(-7); if (e.key === "ArrowRight") moveBasket(7); });
+
+    // Инициализация (Release v1.0)
+    console.log("🍞 FridgePay 3000 Release v1.0 Loaded");
+    loadState(); // Восстанавливаем весь прогресс
+    updateCurrencyControls();
+    updateAuthStatus();
+    renderReviews();
+    renderBadges();
+    prependMessage(el.supportList, "FR-0001: Если что-то сломалось, пишите. Ответ: мы уже виноваты.");
+    log("Система активна. Не кладите видеокарту рядом с селедкой.");
+    update();
+  </script>
+</body>
+</html>
